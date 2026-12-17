@@ -523,6 +523,7 @@ main {
   font: 14px/1.6 var(--mono);
 }
 .notice {
+  gap: 14px;
   position: fixed;
   inset: auto 50% 28px auto;
   transform: translateX(50%);
@@ -533,6 +534,23 @@ main {
   width: max-content;
   max-width: 90vw;
   z-index: 5;
+}
+.notice .button {
+  margin: -8px -14px -8px 0;
+  color: inherit;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+/* Entry only: confirms which control opened the panel. Reduced motion shows it at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .popover:popover-open,
+  .paste[open] {
+    animation: pop-in 150ms ease-out;
+  }
 }
 
 .welcome {

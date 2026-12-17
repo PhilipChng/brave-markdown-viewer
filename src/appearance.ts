@@ -23,7 +23,14 @@ interface Settings {
   size: number;
 }
 
-const defaults: Settings = { theme: 'system', width: 'regular', face: 'sans', size: 17 };
+// Scale the 17px design size with the browser's default font size so larger defaults carry over.
+const base = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+const defaults: Settings = {
+  theme: 'system',
+  width: 'regular',
+  face: 'sans',
+  size: Math.min(24, Math.max(14, Math.round((base * 17) / 16))),
+};
 
 function validate(settings: Partial<Settings> | undefined): Settings {
   return {
