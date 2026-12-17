@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test release ZIP on ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Brave, Chromium]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run package
+      - name: Install Playwright Chromium
+        if: matrix.browser == 'Chromium'
+        run: npx playwright install chromium --no-shell
+      - name: Download and verify Brave
+        if: matrix.browser == 'Brave'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/brave/brave-browser/releases/download/v1.101.66/brave-browser-1.101.66-linux-amd64.zip \
+            --output brave.zip
+          echo '349d5d32b32e9ef711321a6774b65ff90e86a8ebc5355dc26b4997462ecaed62  brave.zip' | sha256sum --check
+          unzip -q brave.zip -d browser
+          echo "BROWSER_PATH=$RUNNER_TEMP/browser/brave" >> "$GITHUB_ENV"
+      - run: npm run test:package

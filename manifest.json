@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Markshore — Markdown Viewer",
+  "short_name": "Markshore",
+  "version": "1.0.0",
+  "minimum_chrome_version": "120",
+  "description": "Read Markdown files and raw links with a document outline, syntax highlighting, themes and a source view. Works offline.",
+  "homepage_url": "https://github.com/PhilipChng/brave-markdown-viewer",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Open Markshore or read this text tab"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Open Markshore or read this text tab"
+    }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "content_scripts": [
+    {
+      "matches": [
+        "file:///*",
+        "https://raw.githubusercontent.com/*",
+        "https://gist.githubusercontent.com/*"
+      ],
+      "include_globs": [
+        "*.md*",
+        "*.mD*",
+        "*.Md*",
+        "*.MD*",
+        "*.markdown*",
+        "*.Markdown*",
+        "*.MARKDOWN*",
+        "*.mkd*",
+        "*.Mkd*",
+        "*.MKD*"
+      ],
+      "js": ["content.js", "auto.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; connect-src 'none'; img-src 'self' data: https: http:; style-src 'self'"
+  }
+}
