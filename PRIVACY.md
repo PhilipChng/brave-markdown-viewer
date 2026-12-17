@@ -4,7 +4,7 @@ Markshore runs in your browser. It has no account system, analytics, advertising
 
 ## Documents and settings
 
-Files you pick or drop and text you paste stay in the reader tab. Markshore keeps no document history. Reloading the standalone reader clears the open file or pasted text. The example document and its illustration are bundled with the extension.
+Files you pick or drop and text you paste stay in the reader tab. Markshore keeps no document history. The standalone reader keeps the open document in the tab's session storage so a reload restores it. Closing the tab clears it, although Brave can restore it with the tab if you reopen closed tabs or continue where you left off. The example document and its illustration are bundled with the extension.
 
 For a document already open in a tab, Markshore reads the text Brave has displayed. It does not request a second copy of the file. Opening a web URL still contacts the original site, and Brave's regular history and cache settings apply.
 

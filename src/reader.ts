@@ -15,29 +15,48 @@ import type { DocumentInfo } from './markdown';
 import { button, element, icon } from './ui';
 declare const Markshore: typeof import('./content');
 
+function decode(bytes: Uint8Array) {
+  const [a, b] = bytes;
+  const encoding =
+    a === 0xff && b === 0xfe ? 'utf-16le' : a === 0xfe && b === 0xff ? 'utf-16be' : 'utf-8';
+  return new TextDecoder(encoding).decode(bytes);
+}
+
 async function start() {
   const { show, open, welcome } = await Markshore.mount();
   const picker = element('input');
   picker.type = 'file';
   picker.accept = '.md,.markdown,.mdown,.mkd,.mkdn,.mdtxt,.txt,text/markdown,text/plain';
   picker.hidden = true;
-  const message = element('div', 'notice');
+  const message = element('div', 'notice row');
+  const messageText = element('span');
   message.hidden = true;
   message.setAttribute('role', 'alert');
-  let timer: number;
-  function report(text: string) {
-    clearTimeout(timer);
-    message.textContent = text;
-    message.hidden = false;
-    timer = window.setTimeout(() => {
+  // Errors stay until dismissed or replaced so slower readers do not miss them.
+  message.append(
+    messageText,
+    button('Dismiss', X, () => {
       message.hidden = true;
-    }, 5500);
+    }),
+  );
+  function report(text: string) {
+    messageText.textContent = text;
+    message.hidden = false;
   }
 
+  // Session storage is per tab: a reload restores the document, closing the tab forgets it.
+  const saved = 'markshore-document';
   function present(doc: DocumentInfo, keepAnchor = false) {
     message.hidden = true;
     if (!keepAnchor)
       history.replaceState(null, '', 'reader.html' + (doc.example ? '?example' : ''));
+    try {
+      if (doc.example) sessionStorage.removeItem(saved);
+      else sessionStorage.setItem(saved, JSON.stringify({ name: doc.name, source: doc.source }));
+    } catch {
+      // Over the storage quota: the document still opens but a reload will not restore it.
+      sessionStorage.removeItem(saved);
+    }
     show(doc);
   }
 
@@ -47,21 +66,15 @@ async function start() {
 
   async function load(file?: File) {
     if (!file) return;
-    if (
-      !/\.(?:md|markdown|mdown|mkdn?|mdtxt|txt)$/i.test(file.name) &&
-      !['text/markdown', 'text/plain'].includes(file.type)
-    ) {
-      report('Choose a Markdown or plain text file.');
-      return;
-    }
     if (file.size > 5 * 1024 * 1024) {
       report('This file is over 5 MiB. Choose a smaller document.');
       return;
     }
     try {
-      const source = await file.text();
+      const source = decode(new Uint8Array(await file.arrayBuffer()));
+      // Judge by content, not name: README or notes.txt open, images and binaries do not.
       if (source.includes('\0')) {
-        report('This does not look like UTF-8 text. Try exporting the file as UTF-8.');
+        report('Choose a Markdown or plain text file.');
         return;
       }
       present({ name: file.name, source });
@@ -90,6 +103,8 @@ async function start() {
       if (!field.value.trim()) return;
       present({ name: 'pasted.md', source: field.value });
       paste.close();
+      field.value = '';
+      submit.disabled = true;
     },
     true,
   );
@@ -106,12 +121,10 @@ async function start() {
     button('Close', X, () => paste.close()),
   );
   const pasteFooter = element('div', 'row between');
-  pasteFooter.append(element('span', '', 'Stays in this tab'), submit);
+  const submitKey = navigator.platform.includes('Mac') ? '⌘ Enter' : 'Ctrl + Enter';
+  pasteFooter.append(element('span', '', `Stays in this tab · ${submitKey} to open`), submit);
+  // Closing keeps the text so an accidental Escape does not lose a paste.
   paste.append(heading, field, pasteFooter);
-  paste.addEventListener('close', () => {
-    field.value = '';
-    submit.disabled = true;
-  });
 
   const menu = element('div', 'popover menu');
   open.popoverTargetElement = menu;
@@ -210,6 +223,14 @@ async function start() {
   });
   document.body.append(menu, picker, paste, overlay, message);
   if (new URLSearchParams(location.search).has('example')) example(true);
+  else {
+    try {
+      const doc = JSON.parse(sessionStorage.getItem(saved) ?? 'null') as DocumentInfo | null;
+      if (typeof doc?.name === 'string' && typeof doc.source === 'string') present(doc, true);
+    } catch {
+      sessionStorage.removeItem(saved);
+    }
+  }
 }
 
 void start();

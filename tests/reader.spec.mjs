@@ -56,8 +56,10 @@ test('opens the file picker, preserves the source and handles an empty replaceme
 test('drag and drop reads one document locally and leaves a bad drop recoverable', async ({
   page,
 }) => {
-  await pick(page, 'photo.jpg', 'not a Markdown file');
+  await pick(page, 'photo.jpg', '\xff\xd8\0JFIF');
   await expect(page.getByRole('alert')).toContainText('Choose a Markdown');
+  await page.waitForTimeout(6000);
+  await expect(page.getByRole('alert')).toBeVisible();
   const transfer = await page.evaluateHandle(() => {
     const dt = new DataTransfer();
     dt.items.add(new File(['## Ferry times'], 'schedule.markdown', { type: 'text/markdown' }));
@@ -138,7 +140,7 @@ test('copy buttons put the exact code or document on the clipboard', async ({ pa
     await control(page, 'Open').click();
     await control(page, 'Paste Markdown').click();
     const field = page.getByRole('textbox');
-    await field.focus();
+    await field.fill('');
     await page.keyboard.press('ControlOrMeta+v');
     await expect(field).toHaveValue(value);
     await page.keyboard.press('Escape');
@@ -221,4 +223,75 @@ test('print layout hides controls and keeps article content legible in dark mode
   await expect(control(page, 'Copy code')).toBeHidden();
   const pdf = await page.pdf({ format: 'A4' });
   expect(pdf.toString('ascii', 0, 4)).toBe('%PDF');
+});
+
+test('opens text files by content and restores the document after a reload', async ({ page }) => {
+  await pick(page, 'README', '# No extension');
+  await expect(page.getByRole('heading', { name: 'No extension' })).toBeVisible();
+  await expect(page.getByRole('article')).toHaveAttribute('lang', '');
+  await control(page, 'Open').click();
+  await pick(page, 'notes.md', Buffer.from('\ufeff# 宽松的编码', 'utf16le'));
+  await expect(page.getByRole('heading', { name: '宽松的编码' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '宽松的编码' })).toBeVisible();
+  await expect(page).toHaveTitle('notes.md — Markshore');
+});
+
+test('errors stay until dismissed and closing the paste dialog keeps its text', async ({
+  page,
+}) => {
+  await pick(page, 'image.png', '\0\0\0');
+  await control(page, 'Dismiss').click();
+  await expect(page.getByRole('alert')).toBeHidden();
+  await control(page, 'Paste Markdown').click();
+  await expect(page.getByRole('dialog')).toContainText('Ctrl + Enter to open');
+  const field = page.getByRole('textbox', { name: 'Markdown' });
+  await field.fill('# Draft');
+  await page.keyboard.press('Escape');
+  await control(page, 'Paste Markdown').click();
+  await expect(field).toHaveValue('# Draft');
+  await field.press('Control+Enter');
+  await expect(page.getByRole('heading', { name: 'Draft' })).toBeVisible();
+  await control(page, 'Open').click();
+  await control(page, 'Paste Markdown').click();
+  await expect(field).toHaveValue('');
+});
+
+test('large documents show a rendering status before the preview', async ({ page }) => {
+  const markdown = '# Long file\n\n' + 'A line of steady prose.\n\n'.repeat(12_000);
+  await page.evaluate(() => {
+    window.statuses = [];
+    new MutationObserver(() => {
+      const text = document.querySelector('article')?.textContent ?? '';
+      if (text.startsWith('Rendering')) window.statuses.push(text);
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  await pick(page, 'long.md', markdown);
+  await expect(page.getByRole('heading', { name: 'Long file' })).toBeVisible();
+  await expect(page.getByRole('article')).not.toHaveAttribute('aria-busy');
+  expect(await page.evaluate(() => window.statuses)).toContain('Rendering long.md…');
+});
+
+test('the default text size follows the browser font size', async ({ page, reader }) => {
+  const next = await reader.context.newPage();
+  try {
+    const cdp = await reader.context.newCDPSession(next);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 20 } });
+    await next.goto(reader.url);
+    await control(next, 'Reading preferences').click();
+    await expect(next.locator('output')).toHaveText('21 px');
+  } finally {
+    await next.close();
+  }
+});
+
+test('panels fade in unless reduced motion is requested', async ({ page }) => {
+  const panel = page.getByRole('region', { name: 'Reading preferences' });
+  const animation = () => panel.evaluate((node) => getComputedStyle(node).animationName);
+  await control(page, 'Reading preferences').click();
+  expect(await animation()).toBe('pop-in');
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await control(page, 'Reading preferences').click();
+  expect(await animation()).toBe('none');
 });

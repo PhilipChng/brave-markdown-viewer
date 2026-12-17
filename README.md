@@ -46,7 +46,7 @@ The toolbar shortcut is **Alt+Shift+M** (**Option+Shift+M** on macOS). Change it
 ## What to expect
 
 - Automatic previews recognize `.md`, `.markdown`, `.mdown`, `.mkd`, `.mkdn` and `.mdtxt` when Brave displays them as text. Web servers can force a download. Open the downloaded file with Markshore in that case.
-- The file picker accepts UTF-8 Markdown and plain text up to 5 MiB. A picked or dropped file gives the reader access to that file alone. Reopen it after a refresh.
+- The file picker accepts Markdown and plain text up to 5 MiB, in UTF-8 or UTF-16 with a byte order mark. A picked or dropped file gives the reader access to that file alone. A refresh keeps the open document until you close the tab.
 - Markshore sanitizes embedded HTML. Remote images require a click. Linked badges keep their destinations as text links. On GitHub Raw, remote images open as links because the page restricts embedded media.
 - The extension is read-only. Task boxes reflect the original file. Unsupported code languages and large blocks stay readable as plain text.
 

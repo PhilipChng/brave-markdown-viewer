@@ -74,6 +74,8 @@ export async function mount(initial?: DocumentInfo) {
 
   const main = element('main');
   const article = element('article', 'prose');
+  // The interface is English, but the document's language is unknown: let assistive tech choose.
+  article.lang = '';
   const source = element('section', 'source');
   const code = element('pre');
   const sourceBar = element('div', 'source-bar row');
@@ -91,6 +93,7 @@ export async function mount(initial?: DocumentInfo) {
   let coloredSource = false;
   let readerY = 0;
   let sourceY = 0;
+  let rendering = 0;
   function changeMode(next: boolean) {
     if (!welcome.hidden || next === isSource) return;
     if (isSource !== undefined) {
@@ -134,27 +137,42 @@ export async function mount(initial?: DocumentInfo) {
     isSource = undefined;
     coloredSource = false;
     article.hidden = false;
-    try {
-      const { fragment, headings } = render(doc);
-      article.replaceChildren(fragment);
-      if (!doc.source.trim()) article.append(element('p', 'empty', 'This file is empty.'));
-      side.update(headings, article.innerText);
-    } catch (error) {
-      console.warn('Markshore could not render this document.', error);
-      article.replaceChildren(
-        element(
-          'p',
-          'empty',
-          'Preview unavailable. Switch to Source to read the original Markdown.',
-        ),
-      );
+    const token = ++rendering;
+    function paint() {
+      if (token !== rendering) return;
+      try {
+        const { fragment, headings } = render(doc);
+        article.replaceChildren(fragment);
+        if (!doc.source.trim()) article.append(element('p', 'empty', 'This file is empty.'));
+        side.update(headings, article.innerText);
+      } catch (error) {
+        console.warn('Markshore could not render this document.', error);
+        article.replaceChildren(
+          element(
+            'p',
+            'empty',
+            'Preview unavailable. Switch to Source to read the original Markdown.',
+          ),
+        );
+        side.update([], '');
+      }
+      article.removeAttribute('aria-busy');
+      if (isSource) side.visible(false);
+      if (location.hash) {
+        jumpToAnchor();
+        void document.fonts.ready.then(jumpToAnchor);
+      }
+    }
+    // Large documents block the page while rendering. Paint a status first so the wait is visible.
+    const large = doc.source.length > 200_000;
+    if (large) {
+      article.setAttribute('aria-busy', 'true');
+      article.replaceChildren(element('p', 'empty', `Rendering ${doc.name}…`));
       side.update([], '');
     }
     changeMode(false);
-    if (location.hash) {
-      jumpToAnchor();
-      void document.fonts.ready.then(jumpToAnchor);
-    }
+    if (large) requestAnimationFrame(() => setTimeout(paint));
+    else paint();
   }
 
   if (initial) show(initial);
