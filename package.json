@@ -1,6 +1,6 @@
 {
   "name": "brave-markdown-viewer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Markshore is a local-first Markdown reader for Brave and other Chromium browsers.",
   "license": "MIT",

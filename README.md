@@ -2,7 +2,7 @@
 
 A Markdown viewer for **Brave on desktop**. Open a local file, read a raw README, or paste Markdown into a new tab. The reader works offline and keeps your documents on your device.
 
-**[Download Markshore for Brave](https://github.com/PhilipChng/brave-markdown-viewer/releases/download/v1.0.0/markshore-1.0.0.zip)** · [Release notes and checksum](https://github.com/PhilipChng/brave-markdown-viewer/releases/latest) · [Privacy](PRIVACY.md)
+**[Download Markshore for Brave](https://github.com/PhilipChng/brave-markdown-viewer/releases/download/v1.1.0/markshore-1.1.0.zip)** · [Release notes and checksum](https://github.com/PhilipChng/brave-markdown-viewer/releases/latest) · [Privacy](PRIVACY.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-dark.png">
@@ -11,7 +11,7 @@ A Markdown viewer for **Brave on desktop**. Open a local file, read a raw README
 
 ## Install in Brave
 
-1. Download the **markshore-1.0.0.zip** release above. Extract it to a folder you can keep. The folder should contain `manifest.json`.
+1. Download the **markshore-1.1.0.zip** release above. Extract it to a folder you can keep. The folder should contain `manifest.json`.
 2. Open `brave://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the extracted folder.
 4. Open the Extensions menu and pin **Markshore**. Click its icon and choose **Read example** to try the [bundled field notes](docs/field-notes.md).
